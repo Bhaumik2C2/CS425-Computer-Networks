@@ -2,7 +2,7 @@
 
 ## Overview
 
-This assignment implements a DNS resolution system in Python that supports both iterative and recursive lookups. The iterative approach manually queries DNS servers starting from the root servers and progresses through TLD and authoritative servers, while the recursive approach uses the system's default resolver.
+This assignment implements a DNS resolution system in Python that supports iterative and recursive lookup modes. The iterative mode starts with a root server, follows authority-section NS referrals, and uses the system resolver to obtain addresses for referred name servers. The recursive mode uses the system's configured resolver.
 
 ## Changes Made
 
@@ -12,12 +12,8 @@ This assignment implements a DNS resolution system in Python that supports both 
   In the `send_dns_query` function, a timeout is set using `dns.query.udp(..., timeout=TIMEOUT)`. This ensures that the query does not hang indefinitely if a server is unreachable.
 - **Detailed Exception Handling:**  
   Both `send_dns_query` and `extract_next_nameservers` functions now include specific exception blocks for timeouts, NXDOMAIN (non-existent domains), and other generic exceptions. This provides clear, meaningful error messages to aid in debugging.
-- **Hostname Cleanup:**  
-  In `extract_next_nameservers`, nameserver hostnames are cleaned by stripping trailing dots to ensure that the DNS resolver works correctly.
-- **Stage Progression:**  
-  The `iterative_dns_lookup` function now includes a check to verify if any nameservers are found at each stage (ROOT, TLD, AUTH). If no nameservers are found, an error is logged and the lookup terminates.
 - **Recursive Lookup Improvements:**  
-  The `recursive_dns_lookup` function first retrieves NS records to verify delegation and then queries for A records. This two-step process provides more insight into the domain's DNS setup.
+  The recursive mode first retrieves NS records and then queries for A records.
 
 ### Detailed Inline Comments
 
@@ -25,29 +21,36 @@ This assignment implements a DNS resolution system in Python that supports both 
 
 ## How to Run the Code
 
-1. **Extract the Assignment Directory:**
-
-2. **Navigate to the Assignment Directory:**
+1. **Install the dependency and navigate to the assignment directory:**
 
    ```bash
-   cd A2_220285_220276_220638
+   cd A2
+   python3 -m pip install -r requirements.txt
    ```
 
 3. **Run Iterative DNS Resolution:**
 
    ```bash
-   python3 dns_server.py iterative example.com
+   python3 dnsresolver.py iterative example.com
    ```
 
 4. **Run Recursive DNS Resolution:**
 
    ```bash
-   python3 dns_server.py recursive example.com
+   python3 dnsresolver.py recursive example.com
    ```
 
    Replace `example.com` with any domain you wish to test.
 
 ## Testing
+
+Run the deterministic characterization tests. They describe the current
+implementation using constructed DNS packets and mocked network calls, so they
+do not require Internet access or alter resolver behavior:
+
+```bash
+python3 -m unittest discover -s . -p 'test_*.py'
+```
 
 ### Correctness Testing
 
