@@ -10,9 +10,9 @@
    ```bash
    ./server_grp
    ```
-You can also connect to the server using (PORT = 12345):
+4. In another terminal, run `./client_grp`, or connect using:
    ```bash
-   telnet localhost PORT
+   telnet localhost 12345
    ```
 5. Follow the prompts to log in using credentials from `users.txt`.
 6. Use the available commands to interact with other users.
@@ -45,7 +45,7 @@ You can also connect to the server using (PORT = 12345):
 ### Choice of epoll over Multithreading
 Instead of creating a new thread for each connection, we chose an **event-driven approach using epoll** because:
 - **Scalability**: Threads introduce significant overhead. Epoll allows handling thousands of connections efficiently in a single thread.
-- **Performance**: Unlike blocking calls in multi-threaded models, epoll uses edge-triggered (EPOLLET) notifications, minimizing CPU wake-ups. Epoll is further optimised for linux systems.
+- **Performance**: Unlike blocking calls in multi-threaded models, the implementation registers client sockets with edge-triggered epoll (`EPOLLET`), minimizing wake-ups.
 - **Simplicity**: Managing concurrency with threads often requires synchronization (mutexes, condition variables), increasing complexity. With epoll, no explicit locking is required.
 
 ### Non-blocking I/O
@@ -91,7 +91,7 @@ We have used classes to structure the code properly, also making helper function
    - **Accepting Connections:**  
      When the listener socket becomes active (indicating a new connection), the `handle_new_connection()` function is called.  
    - **Client Setup:**  
-     The server accepts the connection with `accept()`, sets the new socket to non-blocking mode, and sends a combined message containing the username prompt.
+     The server accepts the connection with `accept()`, sets the new socket to non-blocking mode, and sends the username prompt.
    - **Session Initialization:**  
      A `ClientSession` is created for the new connection, with its state set to `WAITING_USERNAME`, and the session is stored in a map keyed by the client’s file descriptor. State is stored as the socket are non-blocking and we do not wait for the user to enter the password immediately allowing for 'concurrency' in this epoll setup. 
 
@@ -147,8 +147,8 @@ We have used classes to structure the code properly, also making helper function
 ---
 
 ## Restrictions
-- Maximum clients: 100 (as defined by `MAX_EVENTS`).
-- Maximum message size: 1024 bytes. Single message should be smaller than this (which includes usernames and passwords as well).
+- `MAX_EVENTS` limits each `epoll_wait()` batch to 100 ready descriptors; it is not a total-client limit.
+- Input is processed in chunks of at most 1024 bytes. The protocol does not yet include explicit message framing, so clients should send one command at a time.
 - Users must be predefined in `users.txt`.
 - As epoll is linux specific the code is not portable across different operating systems. Their variants like poll(), select() can be used on Unix systems as well.
 ---

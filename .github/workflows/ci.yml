@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build chat server and client
+        run: make -C A1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+          cache: pip
+          cache-dependency-path: A2/requirements.txt
+
+      - name: Install DNS resolver dependencies
+        run: python -m pip install -r A2/requirements.txt
+
+      - name: Test DNS resolver
+        run: python -m unittest discover -s A2 -p 'test_*.py' -v
